@@ -1,7 +1,6 @@
 import { useResetPassword } from "../../hooks/login/useResetPassword.ts";
-import Button from "../ui/button/Button";
-import Label from "../form/Label";
-import Input from "../form/input/InputField";
+import { EnvelopeIcon } from "../../icons";
+import { BotonAuth, CampoAuth } from "./AuthMarca";
 
 const ResetPasswordForm = () => {
     const {
@@ -13,26 +12,23 @@ const ResetPasswordForm = () => {
     } = useResetPassword();
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-                <Label>Correo electrónico *</Label>
-                <Input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={emailError ? "border-red-500" : ""}
-                    placeholder="correo@ejemplo.com"
-                    maxLength={100}
-                    autoComplete="off"
-                />
-                {emailError && (
-                    <p className="text-sm text-red-500">{emailError}</p>
-                )}
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            <CampoAuth
+                id="correo"
+                etiqueta="Correo electrónico"
+                icono={<EnvelopeIcon />}
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="correo@ejemplo.com"
+                maxLength={100}
+                autoComplete="off"
+                error={emailError}
+            />
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <BotonAuth type="submit" disabled={loading}>
                 {loading ? "Enviando..." : "Enviar enlace"}
-            </Button>
+            </BotonAuth>
         </form>
     );
 };

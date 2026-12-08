@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import PageMeta from "../../components/common/PageMeta";
 import ResetPasswordConfirmForm from "../../components/auth/ResetPasswordConfirmForm";
 import LoadingOverlay from "../../components/ui/loading/LoadingOverlay";
+import { AuthLayout, AuthTitulo, BotonAuth } from "../../components/auth/AuthMarca";
 import {validateResetToken} from "../../services/api.ts";
 
 const ResetPasswordConfirm = () => {
@@ -27,8 +28,9 @@ const ResetPasswordConfirm = () => {
             try {
                 await validateResetToken(token, email);
                 setTokenValid(true);
-            } catch (error: any) {
-                const message = error?.response?.data?.message || "El token ha expirado o es inválido";
+            } catch (error: unknown) {
+                const respuesta = (error as { response?: { data?: { message?: string } } })?.response;
+                const message = respuesta?.data?.message || "El token ha expirado o es inválido";
                 setErrorMessage(message);
             } finally {
                 setValidating(false);
@@ -40,22 +42,16 @@ const ResetPasswordConfirm = () => {
 
     if (validating) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-[#6F491A]">
+            <AuthLayout>
                 <LoadingOverlay />
-            </div>
+            </AuthLayout>
         );
     }
 
     if (!tokenValid) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-start bg-[#6F491A] pt-20">
-                <img
-                    src="/images/logo/logoe.jpg"
-                    alt="Logo"
-                    className="h-32 mb-6"
-                />
-
-                <div className="w-full max-w-md p-8 bg-white rounded-xl shadow-2xl text-center">
+            <AuthLayout>
+                <div className="text-center">
                     <div className="mb-6">
                         <svg
                             className="mx-auto h-12 w-12 text-red-500"
@@ -80,45 +76,27 @@ const ResetPasswordConfirm = () => {
                         Por favor, solicita un nuevo enlace.
                     </p>
 
-                    <button
-                        onClick={() => navigate("/reset-password")}
-                        className="w-full py-2 px-4 bg-[#6F491A] text-white rounded-lg hover:bg-[#5a3a15] transition"
-                    >
+                    <BotonAuth onClick={() => navigate("/reset-password")}>
                         Solicitar nuevo enlace
-                    </button>
+                    </BotonAuth>
                 </div>
-            </div>
+            </AuthLayout>
         );
     }
 
     return (
         <>
-            <PageMeta title="Restablecer contraseña" description="" />
+            <PageMeta title="Restablecer contraseña | Izkal" description="" />
 
-            <div className="min-h-screen flex flex-col items-center justify-start bg-[#6F491A] pt-20">
-                <img
-                    src="/images/logo/logoe.jpg"
-                    alt="Logo"
-                    className="h-32 mb-6"
+            <AuthLayout>
+                <AuthTitulo titulo="Restablecer contraseña" subtitulo="Ingresa tu nueva contraseña" />
+
+                <ResetPasswordConfirmForm
+                    token={token}
+                    email={email}
+                    onSuccess={() => navigate("/")}
                 />
-
-                <div className="w-full max-w-md p-8 bg-white rounded-xl shadow-2xl">
-                    <div className="mb-6 text-center">
-                        <h1 className="mb-2 text-2xl font-semibold text-gray-800">
-                            Restablecer contraseña
-                        </h1>
-                        <p className="text-sm text-gray-500">
-                            Ingresa tu nueva contraseña
-                        </p>
-                    </div>
-
-                    <ResetPasswordConfirmForm
-                        token={token}
-                        email={email}
-                        onSuccess={() => navigate("/")}
-                    />
-                </div>
-            </div>
+            </AuthLayout>
         </>
     );
 };

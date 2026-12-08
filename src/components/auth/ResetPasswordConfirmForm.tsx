@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { EyeCloseIcon, EyeIcon } from "../../icons";
-import Label from "../form/Label";
-import Input from "../form/input/InputField";
-import Button from "../ui/button/Button";
+import { LockIcon } from "../../icons";
+import { BotonAuth, CampoAuth } from "./AuthMarca";
 import LoadingOverlay from "../ui/loading/LoadingOverlay";
 import {confirmResetPassword} from "../../services/api.ts";
 import toast from "react-hot-toast";
@@ -18,8 +16,6 @@ const ResetPasswordConfirmForm = ({ token, email, onSuccess }: ResetPasswordConf
     const [confirmPassword, setConfirmPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -54,55 +50,41 @@ const ResetPasswordConfirmForm = ({ token, email, onSuccess }: ResetPasswordConf
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-                <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                     {error}
                 </div>
             )}
 
-            <div>
-                <Label>Nueva contraseña *</Label>
-                <div className="relative">
-                    <Input
-                        type={showPassword ? "text" : "password"}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        maxLength={50}
-                    />
-                    <span
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-600 hover:text-gray-800"
-                    >
-                        {showPassword ? <EyeIcon /> : <EyeCloseIcon />}
-                    </span>
-                </div>
-                <p className="text-xs text-gray-500 mt-1">
-                    Mínimo 8 caracteres
-                </p>
-            </div>
+            <CampoAuth
+                id="nueva-contrasena"
+                etiqueta="Nueva contraseña"
+                icono={<LockIcon />}
+                clave
+                autoComplete="new-password"
+                placeholder="Nueva contraseña"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                maxLength={50}
+                ayuda="Mínimo 8 caracteres"
+            />
 
-            <div>
-                <Label>Confirmar contraseña *</Label>
-                <div className="relative">
-                    <Input
-                        type={showConfirmPassword ? "text" : "password"}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        maxLength={50}
-                    />
-                    <span
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-600 hover:text-gray-800"
-                    >
-                        {showConfirmPassword ? <EyeIcon /> : <EyeCloseIcon />}
-                    </span>
-                </div>
-            </div>
+            <CampoAuth
+                id="confirmar-contrasena"
+                etiqueta="Confirmar contraseña"
+                icono={<LockIcon />}
+                clave
+                autoComplete="new-password"
+                placeholder="Repite la contraseña"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                maxLength={50}
+            />
 
             {loading && <LoadingOverlay />}
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <BotonAuth type="submit" disabled={loading}>
                 {loading ? "Restableciendo..." : "Restablecer contraseña"}
-            </Button>
+            </BotonAuth>
         </form>
     );
 };
