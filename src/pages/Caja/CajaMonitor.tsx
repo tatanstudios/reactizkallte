@@ -4,7 +4,10 @@ import toast from 'react-hot-toast';
 
 import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
-import { getMonitorCajas } from '../../services/caja';
+import MovimientoCajaModal, { MovimientoCajaForm } from '../../components/caja/MovimientoCajaModal';
+import { useAuth } from '../../context/AuthContext';
+import { useCaja } from '../../context/CajaContext';
+import { getMonitorCajas, registrarMovimientoCaja } from '../../services/caja';
 import { MonitorCajaInterface, MonitorCajasResponseInterface, MonitorMetodoInterface } from '../../types/caja';
 import { dinero, fechaHora, mensajeError } from '../../utils/formato';
 import { CargandoPagina } from '../../components/ui/loading/Cargando';
@@ -34,7 +37,10 @@ const Metodos = ({ metodos }: { metodos: MonitorMetodoInterface[] }) => (
     </div>
 );
 
-function TarjetaCaja({ caja }: { caja: MonitorCajaInterface }) {
+type TipoMovimiento = 'ingreso' | 'egreso';
+
+// onMovimiento: solo con «caja.movimientos» o «caja.pedir_movimientos» (sin el primero la API pide el código del administrador)
+function TarjetaCaja({ caja, onMovimiento }: { caja: MonitorCajaInterface; onMovimiento?: (tipo: TipoMovimiento) => void }) {
     const t = caja.turno;
 
     return (
@@ -66,6 +72,15 @@ function TarjetaCaja({ caja }: { caja: MonitorCajaInterface }) {
                         <div><p className="text-xs text-gray-500">Egresos y gastos</p><p className="font-semibold text-red-600">{dinero(t.egresos)}</p></div>
                         <div><p className="text-xs text-gray-500">Devoluciones</p><p className="font-semibold text-gray-700">{dinero(t.devoluciones)}</p></div>
                     </div>
+
+                    {onMovimiento && (
+                        <div className="mb-4 flex gap-2">
+                            <button type="button" onClick={() => onMovimiento('ingreso')}
+                                className="flex-1 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700">+ Ingreso</button>
+                            <button type="button" onClick={() => onMovimiento('egreso')}
+                                className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">− Egreso</button>
+                        </div>
+                    )}
 
                     <p className="mb-1 text-xs font-semibold uppercase text-gray-500">Por forma de pago</p>
                     <Metodos metodos={t.por_metodo} />
@@ -107,6 +122,12 @@ function TarjetaCaja({ caja }: { caja: MonitorCajaInterface }) {
 export default function CajaMonitor() {
     const [datos, setDatos] = useState<MonitorCajasResponseInterface | null>(null);
     const [cargando, setCargando] = useState(false);
+    const { hasPermission } = useAuth();
+    const { catalogos } = useCaja();
+    const pideMovimientos = hasPermission('caja.movimientos') || hasPermission('caja.pedir_movimientos');
+    // Ingreso o egreso en el turno abierto de cualquier caja
+    const [movimiento, setMovimiento] = useState<{ caja: MonitorCajaInterface; tipo: TipoMovimiento } | null>(null);
+    const [guardando, setGuardando] = useState(false);
 
     const cargar = useCallback(async () => {
         setCargando(true);
@@ -126,12 +147,36 @@ export default function CajaMonitor() {
         return () => clearInterval(id);
     }, [cargar]);
 
+    const registrar = async (form: MovimientoCajaForm) => {
+        const turnoId = movimiento?.caja.turno?.id;
+        if (!turnoId) return;
+        setGuardando(true);
+        try {
+            const res = await registrarMovimientoCaja(turnoId, form);
+            toast.success(res.message);
+            setMovimiento(null);
+            cargar();
+        } catch (error) {
+            toast.error(mensajeError(error, 'No se pudo registrar el movimiento'));
+        } finally {
+            setGuardando(false);
+        }
+    };
+
     if (!datos) return <CargandoPagina />;
 
     const r = datos.resumen;
 
     return (
         <div className="p-6">
+            <MovimientoCajaModal
+                tipo={movimiento?.tipo ?? null}
+                metodos={catalogos?.metodos_pago ?? []}
+                subtitulo={movimiento ? `${movimiento.caja.nombre} · turno de ${movimiento.caja.turno?.usuario_apertura ?? ''}` : undefined}
+                isLoading={guardando}
+                onClose={() => setMovimiento(null)}
+                onConfirm={registrar}
+            />
             <PageHeader title="Monitor de cajas" subtitle="Cómo va el dinero de todas las cajas, en vivo" />
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -169,7 +214,8 @@ export default function CajaMonitor() {
             </div>
 
             <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
-                {datos.cajas.map(c => <TarjetaCaja key={c.id} caja={c} />)}
+                {datos.cajas.map(c => <TarjetaCaja key={c.id} caja={c}
+                    onMovimiento={pideMovimientos ? (tipo) => setMovimiento({ caja: c, tipo }) : undefined} />)}
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
