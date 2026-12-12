@@ -56,7 +56,7 @@ export default function TicketVenta({ venta, negocio }: Props) {
             <DobleAlto className="text-[22px]">Datos del receptor</DobleAlto>
             <p className="mt-1">Nombre: {venta.cliente?.nombre || "Consumidor Final"}</p>
             {venta.cliente?.documento && <p>DUI/NIT: {venta.cliente.documento}</p>}
-            <p>Dirección: {venta.cliente?.direccion || "Ciudad"}</p>
+            <p>Dirección: {venta.cliente?.direccion || "Metapán"}</p>
             <p>No. de Venta: {venta.numero}</p>
             {venta.pedido?.tipo === "especial" && <p>Pedido: {venta.pedido.numero}</p>}
 
@@ -96,6 +96,7 @@ export default function TicketVenta({ venta, negocio }: Props) {
                     </>
                 )}
             </div>
+            <p className="text-center font-bold">Propina NO Incluida</p>
             <p>Total en letras:</p>
             <p>{dolaresEnLetras(venta.total)}</p>
             <p>Condición de la operación: {condicion}</p>
