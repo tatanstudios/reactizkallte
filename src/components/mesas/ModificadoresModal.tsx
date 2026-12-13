@@ -47,8 +47,12 @@ function Contenido({ producto, grupos: todos, inicial, onCancel, onConfirm }: Pr
                 return Array<number>(o.obligatorio ? Math.max(1, n) : n).fill(o.id);
             })]));
     });
-    const [cantidad, setCantidad] = useState(inicial?.cantidad ?? 1);
+    const [cantidadElegida, setCantidad] = useState(inicial?.cantidad ?? 1);
     const [notas, setNotas] = useState(inicial?.notas ?? "");
+    // Con bloque «por pieza» (Sodas) las piezas se cuentan con + y − de cada opción: «Cantidad» multiplicaría
+    // todo y confunde, así que no sale. Al editar una línea ya separada sí sale (es cuántas de ese sabor)
+    const porPieza = !inicial && grupos.some((g) => g.por_pieza && producto.grupos.includes(g.id));
+    const cantidad = porPieza ? 1 : cantidadElegida;
 
     // En el orden en que se acomodaron en el producto (Tipo de leche antes que Leche extra)
     const suyos = grupos.filter((g) => producto.grupos.includes(g.id))
@@ -170,7 +174,7 @@ function Contenido({ producto, grupos: todos, inicial, onCancel, onConfirm }: Pr
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 px-6 py-4">
-                    <QtyStepper value={cantidad} min={1} onChange={setCantidad} size="lg" ariaLabel="Cantidad" />
+                    {!porPieza && <QtyStepper value={cantidad} min={1} onChange={setCantidad} size="lg" ariaLabel="Cantidad" />}
                     {faltan.length > 0 && <p className="text-sm text-amber-700">Falta: {faltan.map((g) => minimoDe(g) > 1 ? `${g.nombre} (${reglaTexto(g)})` : g.nombre).join(", ")}</p>}
                     <div className="ml-auto flex gap-2">
                         <button type="button" onClick={onCancel} className="rounded-xl bg-gray-100 px-5 py-3 font-semibold text-gray-700 hover:bg-gray-200">Cancelar</button>
