@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import MovimientoCajaModal, { MovimientoCajaForm } from '../../components/caja/MovimientoCajaModal';
+import ComandasTurnoModal from '../../components/caja/ComandasTurnoModal';
 import { useAuth } from '../../context/AuthContext';
 import { useCaja } from '../../context/CajaContext';
 import { getMonitorCajas, registrarMovimientoCaja } from '../../services/caja';
@@ -40,7 +41,8 @@ const Metodos = ({ metodos }: { metodos: MonitorMetodoInterface[] }) => (
 type TipoMovimiento = 'ingreso' | 'egreso';
 
 // onMovimiento: solo con «caja.movimientos» o «caja.pedir_movimientos» (sin el primero la API pide el código del administrador)
-function TarjetaCaja({ caja, onMovimiento }: { caja: MonitorCajaInterface; onMovimiento?: (tipo: TipoMovimiento) => void }) {
+// onComandas: ver las comandas enviadas en el turno abierto y reimprimirlas
+function TarjetaCaja({ caja, onMovimiento, onComandas }: { caja: MonitorCajaInterface; onMovimiento?: (tipo: TipoMovimiento) => void; onComandas: () => void }) {
     const t = caja.turno;
 
     return (
@@ -105,7 +107,10 @@ function TarjetaCaja({ caja, onMovimiento }: { caja: MonitorCajaInterface; onMov
                                 ? <>Último arqueo {fechaHora(t.ultimo_arqueo.fecha)}: contó {dinero(t.ultimo_arqueo.total_contado)} <Diferencia valor={t.ultimo_arqueo.diferencia} /></>
                                 : 'Sin arqueos en este turno'}
                         </span>
-                        <Link to={`/caja/turnos/${t.id}`} className="rounded-md bg-blue-50 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-100">Ver movimientos</Link>
+                        <div className="flex gap-2">
+                            <button type="button" onClick={onComandas} className="rounded-md bg-amber-50 px-3 py-1.5 text-sm text-amber-700 hover:bg-amber-100">Comandas enviadas</button>
+                            <Link to={`/caja/turnos/${t.id}`} className="rounded-md bg-blue-50 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-100">Ver movimientos</Link>
+                        </div>
                     </div>
                 </>
             ) : caja.ultimo_cierre && (
@@ -128,6 +133,7 @@ export default function CajaMonitor() {
     // Ingreso o egreso en el turno abierto de cualquier caja
     const [movimiento, setMovimiento] = useState<{ caja: MonitorCajaInterface; tipo: TipoMovimiento } | null>(null);
     const [guardando, setGuardando] = useState(false);
+    const [comandasDe, setComandasDe] = useState<{ id: number; caja: string } | null>(null);
 
     const cargar = useCallback(async () => {
         setCargando(true);
@@ -177,6 +183,7 @@ export default function CajaMonitor() {
                 onClose={() => setMovimiento(null)}
                 onConfirm={registrar}
             />
+            <ComandasTurnoModal turno={comandasDe} onClose={() => setComandasDe(null)} />
             <PageHeader title="Monitor de cajas" subtitle="Cómo va el dinero de todas las cajas, en vivo" />
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -215,7 +222,8 @@ export default function CajaMonitor() {
 
             <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
                 {datos.cajas.map(c => <TarjetaCaja key={c.id} caja={c}
-                    onMovimiento={pideMovimientos ? (tipo) => setMovimiento({ caja: c, tipo }) : undefined} />)}
+                    onMovimiento={pideMovimientos ? (tipo) => setMovimiento({ caja: c, tipo }) : undefined}
+                    onComandas={() => c.turno && setComandasDe({ id: c.turno.id, caja: c.nombre })} />)}
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
